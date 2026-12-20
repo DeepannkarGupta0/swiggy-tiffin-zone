@@ -1,0 +1,9 @@
+node_modules
+dist
+.vite
+.vercel
+*.local
+*.log
+
+# deck builder dependencies
+deck/node_modules
