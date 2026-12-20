@@ -7,3 +7,5 @@ dist
 
 # deck builder dependencies
 deck/node_modules
+
+.vercel

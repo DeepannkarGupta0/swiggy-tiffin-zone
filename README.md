@@ -1,5 +1,8 @@
 # Swiggy Tiffin Zone — Feature Prototype
 
+**Live demo:** https://swiggy-tiffin-zone.vercel.app  
+**GitHub repo:** https://github.com/DeepannkarGupta0/swiggy-tiffin-zone
+
 A clickable **student-side prototype** of **Tiffin Zone**: a new monthly dinner-plan feature inside Swiggy for PG students with no mess. Built for the **Food for Thought 2.0** competition.
 
 > Kitchen, price, waitlist and rating data is **dummy**. No real payments, no real Swiggy login, no backend. State is saved in the browser (`localStorage`). The "Real numbers" section on the waitlist screen uses real, cited public data.
@@ -64,6 +67,13 @@ All actions go through `callTool(name, args) -> { success, data }` in `src/mcp/c
 | `submit_review` | Post a review (verified badge for subscribers) |
 
 **Going real later:** Swiggy's Builders Club (free, self-serve, `localhost`) gives OAuth + the Food MCP server with tools like `get_addresses`, `search_restaurants`, menus, cart, ordering and tracking. Tiffin Zone's plan/subscription tools are mock-only for now. Because the UI only talks to `callTool`, the mock client can be replaced (or a thin adapter added) without touching the screens.
+
+## Pitch deck
+
+The visual v5 deck (5 slides, charts, speaker notes) is in `deck/`:
+
+- `deck/Swiggy_Tiffin_Zone_v6_visual.pptx` and `.pdf` — final deck
+- `deck/build-deck.cjs` — generates the PPTX with pptxgenjs (`cd deck && npm install && node build-deck.cjs`)
 
 ## Files
 
