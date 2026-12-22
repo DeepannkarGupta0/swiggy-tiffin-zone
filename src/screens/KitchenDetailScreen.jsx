@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../components/Icon';
 import { Stars } from '../components/Stars';
 import { callTool } from '../mcp/client';
-import { KITCHENS, TARGET_SIGNUPS, PLAN_MEALS, WEEK_MENU, FIXED_ITEMS } from '../data/dummy';
+import { KITCHENS, TARGET_SIGNUPS, PLAN_MEALS, SLOT_MENUS, FIXED_ITEMS } from '../data/dummy';
 import {
   monthlyTotal,
   monthlyFood,
@@ -33,6 +33,7 @@ export default function KitchenDetailScreen({
   showToast,
 }) {
   const [busy, setBusy] = useState(false);
+  const [menuSlot, setMenuSlot] = useState('dinner');
   const kitchen = KITCHENS.find((k) => k.id === kitchenId) || KITCHENS[0];
   const loc = resolveLocation(state);
   const rating = getRating(kitchen, state.reviews, loc.id);
@@ -54,7 +55,7 @@ export default function KitchenDetailScreen({
     setBusy(true);
     const res = await callTool('swap_kitchen', { kitchenId: kitchen.id });
     setBusy(false);
-    if (res.success) showToast(`${res.data.message} · ${res.data.pricing.monthlyLabel}/month before GST`);
+    if (res.success) showToast(`${res.data.message} · ${res.data.pricing.monthlyLabel} for 60 meals`);
     else showToast(res.error);
   }
 
@@ -67,7 +68,7 @@ export default function KitchenDetailScreen({
       <div className="card detail-head">
         <div className="kitchen-top">
           <span className="avatar lg" style={{ background: kitchen.color }}>
-            {kitchen.id}
+            {kitchen.short.charAt(0)}
           </span>
           <div className="kitchen-name">
             <b>
@@ -97,8 +98,8 @@ export default function KitchenDetailScreen({
 
       <div className="card">
         <div className="row-between">
-          <b className="card-title">Monthly price</b>
-          <span className="mini-chip">{PLAN_MEALS} dinners</span>
+          <b className="card-title">Plan price</b>
+          <span className="mini-chip">{PLAN_MEALS} meals included</span>
         </div>
 
         {!plan ? (
@@ -124,46 +125,54 @@ export default function KitchenDetailScreen({
         <div className="bill">
           <div className="bill-row">
             <span>
-              Food <small>₹{kitchen.food} × {PLAN_MEALS}</small>
+              Food <small>₹{kitchen.food} × {PLAN_MEALS} meals</small>
             </span>
             <b>{formatRs(monthlyFood(kitchen))}</b>
           </div>
           <div className="bill-row">
             <span>
-              Delivery · {dropModeLabel(mode)} <small>₹{deliveryPerMeal(kitchen, mode)} × {PLAN_MEALS}</small>
+              Delivery · {dropModeLabel(mode)} <small>₹{deliveryPerMeal(kitchen, mode)} × {PLAN_MEALS} meals</small>
             </span>
             <b>{formatRs(monthlyDelivery(kitchen, mode))}</b>
           </div>
           <div className="bill-row">
             <span>
-              Swiggy plan fee <small>₹6 × {PLAN_MEALS}</small>
+              Swiggy plan fee <small>₹6 × {PLAN_MEALS} meals</small>
             </span>
             <b>{formatRs(monthlyFee())}</b>
           </div>
           <div className="bill-row total">
             <span>
-              Per month <small>before GST</small>
+              Per plan <small>60 meals · before GST</small>
             </span>
             <b>{formatRs(total)}</b>
           </div>
         </div>
         <p className="bill-note">
-          {formatRs(perMeal(kitchen, mode))} per meal · GST extra (5% or 18%, rate pending CA check) · Delivery charged
-          at cost, never below it.
+          {formatRs(perMeal(kitchen, mode))} per meal · 1 meal/day lasts 60 days, 2 meals/day lasts 30 days — same total
+          for 60 meals. GST extra (5% or 18%, rate pending CA check) · Delivery charged at cost, never below it.
         </p>
       </div>
 
       <div className="card">
         <div className="row-between">
-          <b className="card-title">This week&apos;s menu</b>
+          <b className="card-title">Weekly menu</b>
           <span className="mini-chip">Fixed rotating</span>
         </div>
-        <p className="card-sub">
-          Every dinner: {FIXED_ITEMS.join(' · ')}
+        <div className="segmented sm" role="tablist" aria-label="Menu slot">
+          <button className={menuSlot === 'lunch' ? 'on' : ''} onClick={() => setMenuSlot('lunch')}>
+            Lunch · ~1:00 pm
+          </button>
+          <button className={menuSlot === 'dinner' ? 'on' : ''} onClick={() => setMenuSlot('dinner')}>
+            Dinner · ~8:00 pm
+          </button>
+        </div>
+        <p className="card-sub menu-sub">
+          Every {menuSlot}: {FIXED_ITEMS.join(' · ')}
           {kitchen.widerMenu ? ' · pick 1 of 2 sabzis' : ''}.
         </p>
         <div className="menu-list">
-          {WEEK_MENU.map((m, i) => (
+          {SLOT_MENUS[menuSlot].map((m, i) => (
             <div className={'menu-row' + (i === todayIdx ? ' today' : '')} key={m.day}>
               <span className="menu-day">
                 {m.day}
@@ -174,6 +183,10 @@ export default function KitchenDetailScreen({
             </div>
           ))}
         </div>
+        <p className="bill-note">
+          Kitchen menus are fixed. Don&apos;t want a meal? Swap it with a Swiggy add-on or skip it — the meal is added
+          to the end of your plan.
+        </p>
       </div>
 
       <div className="card">
@@ -222,19 +235,19 @@ export default function KitchenDetailScreen({
           <>
             <button className="btn btn-primary" onClick={swap} disabled={busy}>
               <Icon name="swap" size={18} />
-              {busy ? 'Swapping…' : `Swap to ${kitchen.name} · ${formatRs(total)}/mo`}
+              {busy ? 'Swapping…' : `Swap to ${kitchen.name} · ${formatRs(total)} for 60 meals`}
             </button>
             <p className="cta-note">
-              Same drop mode ({dropModeLabel(plan.dropMode)}). New price applies from your next bill.
+              Same drop mode ({dropModeLabel(plan.dropMode)}). Your 60-meal plan price updates right away.
             </p>
           </>
         ) : canStart ? (
           <>
             <button className="btn btn-primary" onClick={() => onJoin(kitchen.id)}>
-              Join with {kitchen.name} · {formatRs(total)}/mo
+              Join with {kitchen.name} · {formatRs(total)} for 60 meals
             </button>
             <p className="cta-note">
-              before GST · {PLAN_MEALS} dinners · ~8 pm in {loc.area} · starts on the date you pick
+              before GST · 60 meals included · 1 or 2 meals a day in {loc.area} · starts on the date you pick
             </p>
           </>
         ) : (
@@ -248,8 +261,8 @@ export default function KitchenDetailScreen({
       </div>
 
       <p className="fineprint">
-        Phase 2 (only if Basic passes): custom tiffin, add-ons and flex time. This Basic plan stays simple — one menu,
-        one slot, one monthly price. Dummy data.
+        60 meals included · 1 or 2 meals a day · swap with a Swiggy add-on or skip a meal and it is added to the end.
+        Kitchens, menus and prices are dummy data for the prototype.
       </p>
     </>
   );

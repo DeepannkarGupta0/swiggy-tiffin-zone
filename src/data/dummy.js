@@ -138,15 +138,74 @@ export const REAL_DATA = [
 
 export const FIXED_ITEMS = ['Rice', '3 rotis', 'Dal', 'Sabzi', 'Salad'];
 
+// Meal slots. Times are dummy display times.
+export const MEAL_SLOTS = {
+  lunch: { id: 'lunch', label: 'Lunch', time: '~1:00 pm' },
+  dinner: { id: 'dinner', label: 'Dinner', time: '~8:00 pm' },
+};
+
+// The plan is always 60 meals. The student chooses how many meals a day:
+// 2 meals/day = 30 days; 1 meal/day = 60 days. Price for 60 meals is the same.
+export const MEAL_OPTIONS = [
+  {
+    id: 'two',
+    label: 'Lunch + Dinner',
+    tagline: '2 meals a day',
+    slots: ['lunch', 'dinner'],
+    mealsPerDay: 2,
+    time: '~1:00 pm & ~8:00 pm',
+    days: 30,
+  },
+  {
+    id: 'lunch',
+    label: 'Lunch only',
+    tagline: '1 meal a day',
+    slots: ['lunch'],
+    mealsPerDay: 1,
+    time: '~1:00 pm',
+    days: 60,
+  },
+  {
+    id: 'dinner',
+    label: 'Dinner only',
+    tagline: '1 meal a day',
+    slots: ['dinner'],
+    mealsPerDay: 1,
+    time: '~8:00 pm',
+    days: 60,
+  },
+];
+
 // Week starts on Monday for display. JS getDay(): Sun=0 ... Sat=6.
-export const WEEK_MENU = [
-  { day: 'Mon', sabzi: 'Aloo Gobi' },
-  { day: 'Tue', sabzi: 'Bhindi Masala' },
-  { day: 'Wed', sabzi: 'Matar Paneer' },
-  { day: 'Thu', sabzi: 'Rajma Masala' },
-  { day: 'Fri', sabzi: 'Mix Veg' },
-  { day: 'Sat', sabzi: 'Chole' },
-  { day: 'Sun', sabzi: 'Kadhi Pakora' },
+export const SLOT_MENUS = {
+  lunch: [
+    { day: 'Mon', sabzi: 'Bhindi Masala' },
+    { day: 'Tue', sabzi: 'Mix Veg' },
+    { day: 'Wed', sabzi: 'Chole' },
+    { day: 'Thu', sabzi: 'Aloo Gobi' },
+    { day: 'Fri', sabzi: 'Kadhi Pakora' },
+    { day: 'Sat', sabzi: 'Matar Paneer' },
+    { day: 'Sun', sabzi: 'Rajma Masala' },
+  ],
+  dinner: [
+    { day: 'Mon', sabzi: 'Aloo Gobi' },
+    { day: 'Tue', sabzi: 'Bhindi Masala' },
+    { day: 'Wed', sabzi: 'Matar Paneer' },
+    { day: 'Thu', sabzi: 'Rajma Masala' },
+    { day: 'Fri', sabzi: 'Mix Veg' },
+    { day: 'Sat', sabzi: 'Chole' },
+    { day: 'Sun', sabzi: 'Kadhi Pakora' },
+  ],
+};
+
+// Dummy Swiggy add-on dishes. Partner kitchen menus are fixed; the student can
+// swap the tiffin for an add-on (pay the extra) or skip the tiffin (meal is added
+// to the end) and order a paid add-on in the same slot.
+export const ADDON_ITEMS = [
+  { id: 'dosa', name: 'Masala Dosa', price: 120, swapExtra: 40, desc: 'Crisp dosa, potato masala, sambar & chutney' },
+  { id: 'burger', name: 'Veg Burger + Fries', price: 160, swapExtra: 60, desc: 'Aloo tikki burger with peri-peri fries' },
+  { id: 'chole', name: 'Chole Bhature', price: 130, swapExtra: 50, desc: '2 bhature, chole, onion & pickle' },
+  { id: 'paneer', name: 'Paneer Wrap', price: 140, swapExtra: 55, desc: 'Tandoori paneer, onion and mint mayo roll' },
 ];
 
 export const REVIEW_TAGS = ['Taste', 'Portion', 'Freshness', 'Hygiene', 'On-time'];
@@ -154,7 +213,8 @@ export const REVIEW_TAGS = ['Taste', 'Portion', 'Freshness', 'Hygiene', 'On-time
 export const KITCHENS = [
   {
     id: 'A',
-    name: 'Kitchen A',
+    name: 'Annapurna Home Kitchen',
+    short: 'Annapurna',
     subtitle: 'Nearest to the PG cluster',
     distanceKm: 0.8,
     food: 42,
@@ -168,7 +228,8 @@ export const KITCHENS = [
   },
   {
     id: 'B',
-    name: 'Kitchen B',
+    name: 'Sharma Ji Home Kitchen',
+    short: 'Sharma Ji',
     subtitle: 'Family-run, home-style',
     distanceKm: 1.8,
     food: 42,
@@ -182,7 +243,8 @@ export const KITCHENS = [
   },
   {
     id: 'C',
-    name: 'Kitchen C',
+    name: 'Ghar Ka Swad',
+    short: 'Ghar Ka Swad',
     subtitle: 'Wider menu · pick 1 of 2 sabzis',
     distanceKm: 3.0,
     food: 42,

@@ -52,14 +52,14 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
     <>
       <div className="hero">
         <span className="eyebrow">TIFFIN ZONE · {loc.area.toUpperCase()}</span>
-        <h1>Home-style dinner, one monthly price.</h1>
+        <h1>Home-style meals, one plan price.</h1>
         <p>
-          A fresh tiffin from a verified kitchen near your PG in {loc.area}, delivered around 8 pm. Dinner plan, 60
-          meals a month.
+          Fresh tiffins from a verified kitchen near your PG in {loc.area}. 60 meals included — pick 1 or 2 meals a day
+          (lunch ~1 pm, dinner ~8 pm).
         </p>
         <div className="hero-chips">
-          <span>Dinner only</span>
-          <span>~8 pm slot</span>
+          <span>60 meals included</span>
+          <span>1 or 2 meals a day</span>
           <span>
             {loc.area}, {loc.city}
           </span>
@@ -69,7 +69,7 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
       <div className="card pilot-card">
         <div className="row-between">
           <div>
-            <b className="card-title">{loc.area} dinner pilot</b>
+            <b className="card-title">{loc.area} tiffin pilot</b>
             <p className="card-sub">Pilot starts when 30 students join</p>
           </div>
           <span className={'count-pill' + (unlocked ? ' full' : '')}>
@@ -168,7 +168,7 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
           <Icon name="bowl" size={18} />
         </span>
         <div>
-          <b>One monthly price</b>
+          <b>One price for 60 meals</b>
           <small>Food, delivery and Swiggy fee in one number — shown before you pay.</small>
         </div>
       </div>
@@ -177,8 +177,8 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
           <Icon name="pause" size={18} />
         </span>
         <div>
-          <b>Pause when you go home</b>
-          <small>One day&apos;s notice. Paused meals are adjusted in your next bill.</small>
+          <b>Don&apos;t like a meal? Change it</b>
+          <small>Swap it with a Swiggy add-on for extra, or skip it — the meal is added to your plan&apos;s end.</small>
         </div>
       </div>
       <div className="why-card">
@@ -186,8 +186,8 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
           <Icon name="shield" size={18} />
         </span>
         <div>
-          <b>Missed dinner? Covered</b>
-          <small>Pick a re-delivery tonight or a refund in your next bill.</small>
+          <b>Missed a meal? Covered</b>
+          <small>Pick a re-delivery today or a refund in your next bill.</small>
         </div>
       </div>
 

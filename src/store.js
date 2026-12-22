@@ -1,6 +1,6 @@
 import { SEED_REVIEWS, LOCATIONS, DEFAULT_LOCATION_ID } from './data/dummy';
 
-const STORAGE_KEY = 'tiffin-zone-state-v2';
+const STORAGE_KEY = 'tiffin-zone-state-v3';
 
 function freshState() {
   const waitlistCounts = {};

@@ -5,11 +5,13 @@
 import { getState, setState } from '../store';
 import {
   KITCHENS,
-  WEEK_MENU,
+  SLOT_MENUS,
   FIXED_ITEMS,
   PLAN_MEALS,
   TARGET_SIGNUPS,
   REVIEW_TAGS,
+  MEAL_OPTIONS,
+  ADDON_ITEMS,
 } from '../data/dummy';
 import {
   monthlyTotal,
@@ -20,6 +22,7 @@ import {
 } from '../lib/pricing';
 import { todayISO, addDaysISO } from '../lib/dates';
 import { allLocations, resolveLocation, distanceFor } from '../lib/locations';
+import { planEndDate, savedMealsCount, slotInfo, addonById } from '../lib/plan';
 
 function findKitchen(id) {
   const kitchen = KITCHENS.find((k) => k.id === id);
@@ -151,8 +154,9 @@ export const handlers = {
       data: {
         location: { id: loc.id, area: loc.area, city: loc.city, label: loc.label },
         area: loc.label,
-        planName: 'Tiffin Zone · Dinner plan',
+        planName: 'Tiffin Zone · 60-meal plan',
         mealsIncluded: PLAN_MEALS,
+        mealOptions: MEAL_OPTIONS,
         gstNote: 'Prices before GST (5% vs 18% unresolved)',
         kitchens,
       },
@@ -175,12 +179,14 @@ export const handlers = {
           widerMenu: kitchen.widerMenu,
         },
         fixedItems: FIXED_ITEMS,
-        week: WEEK_MENU,
+        menus: SLOT_MENUS,
+        mealOptions: MEAL_OPTIONS,
+        addons: ADDON_ITEMS,
         pricing: {
           door: priceSummary(kitchen, 'door'),
           building: priceSummary(kitchen, 'building'),
         },
-        note: 'Custom tiffin, add-ons and flex time are Phase 2 only, after Basic passes.',
+        note: 'Fixed kitchen menu. Swap with a Swiggy add-on (pay extra) or skip a meal (added to the end).',
       },
     };
   },
@@ -253,8 +259,10 @@ export const handlers = {
 
     const kitchen = findKitchen(args.kitchenId);
     const dropMode = args.dropMode === 'building' ? 'building' : 'door';
+    const mealOpt = MEAL_OPTIONS.find((o) => o.id === args.mealOption);
+    if (!mealOpt) throw new Error('Choose how you want to eat: Lunch + Dinner, Lunch only or Dinner only');
     const today = todayISO();
-    const startDate = args.startDate || addDaysISO(today, 1);
+    const startDate = args.startDate || today;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new Error('Pick a valid start date');
     if (startDate < today) throw new Error('Start date cannot be in the past');
 
@@ -266,8 +274,14 @@ export const handlers = {
       kitchenId: kitchen.id,
       dropMode,
       startDate,
+      mealOption: mealOpt.id,
+      slots: mealOpt.slots,
+      mealsPerDay: mealOpt.mealsPerDay,
+      totalMeals: PLAN_MEALS,
       month: 1,
       pausedDates: [],
+      skips: [],
+      swaps: [],
       reports: [],
       createdAt: new Date().toISOString(),
     };
@@ -279,7 +293,8 @@ export const handlers = {
       data: {
         plan,
         pricing: priceSummary(kitchen, dropMode),
-        message: `${dropModeLabel(dropMode)} · ${formatRs(monthlyTotal(kitchen, dropMode))}/month before GST`,
+        endDate: planEndDate(plan),
+        message: `${mealOpt.label} · ${dropModeLabel(dropMode)} · ${formatRs(monthlyTotal(kitchen, dropMode))} for 60 meals, before GST`,
       },
     };
   },
@@ -292,24 +307,179 @@ export const handlers = {
 
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pick a valid date');
     if (date <= today) throw new Error('Pause needs at least 1 day notice');
-    if (plan.pausedDates.includes(date)) throw new Error('That dinner is already paused');
+    if (plan.pausedDates.includes(date)) throw new Error('That day is already paused');
 
     const pausedDates = [...plan.pausedDates, date].sort();
-    setState({ ...state, plan: { ...plan, pausedDates } });
+    const next = { ...plan, pausedDates };
+    setState({ ...state, plan: next });
 
-    return { success: true, data: { pausedDates, date } };
+    return {
+      success: true,
+      data: { pausedDates, date, endDate: planEndDate(next), savedMeals: savedMealsCount(next) },
+    };
   },
 
   resume_tiffin(args = {}) {
     const state = getState();
     const plan = requirePlan(state);
     const date = args.date;
-    if (!plan.pausedDates.includes(date)) throw new Error('That dinner is not paused');
+    if (!plan.pausedDates.includes(date)) throw new Error('That day is not paused');
 
     const pausedDates = plan.pausedDates.filter((d) => d !== date);
-    setState({ ...state, plan: { ...plan, pausedDates } });
+    const next = { ...plan, pausedDates };
+    setState({ ...state, plan: next });
 
-    return { success: true, data: { pausedDates, date } };
+    return {
+      success: true,
+      data: { pausedDates, date, endDate: planEndDate(next), savedMeals: savedMealsCount(next) },
+    };
+  },
+
+  skip_meal(args = {}) {
+    const state = getState();
+    const plan = requirePlan(state);
+    const date = args.date || todayISO();
+    const slot = args.slot;
+    if (!slotInfo(slot) || !plan.slots.includes(slot)) {
+      throw new Error(`${slotInfo(slot).label} is not part of your plan`);
+    }
+    if (date !== todayISO()) throw new Error('Meals can only be changed for today');
+    if (plan.pausedDates.includes(date)) throw new Error('Today is paused');
+    if (
+      plan.skips.some((s) => s.date === date && s.slot === slot) ||
+      plan.swaps.some((s) => s.date === date && s.slot === slot)
+    ) {
+      throw new Error('This meal is already changed — undo it first');
+    }
+
+    const entry = {
+      id: 'sk_' + Date.now() + '_' + slot,
+      date,
+      slot,
+      mode: 'skip',
+      createdAt: new Date().toISOString(),
+    };
+    const next = { ...plan, skips: [...(plan.skips || []), entry] };
+    setState({ ...state, plan: next });
+
+    return {
+      success: true,
+      data: {
+        plan: next,
+        endDate: planEndDate(next),
+        savedMeals: savedMealsCount(next),
+        message: `${slotInfo(slot).label} skipped · 1 meal added to the end`,
+      },
+    };
+  },
+
+  swap_meal_addon(args = {}) {
+    const state = getState();
+    const plan = requirePlan(state);
+    const date = args.date || todayISO();
+    const slot = args.slot;
+    const addon = addonById(args.addonId);
+    if (!addon) throw new Error('Pick an add-on item');
+    if (!slotInfo(slot) || !plan.slots.includes(slot)) {
+      throw new Error(`${slotInfo(slot).label} is not part of your plan`);
+    }
+    if (date !== todayISO()) throw new Error('Meals can only be changed for today');
+    if (plan.pausedDates.includes(date)) throw new Error('Today is paused');
+    if (
+      plan.skips.some((s) => s.date === date && s.slot === slot) ||
+      plan.swaps.some((s) => s.date === date && s.slot === slot)
+    ) {
+      throw new Error('This meal is already changed — undo it first');
+    }
+
+    const entry = {
+      id: 'sw_' + Date.now() + '_' + slot,
+      date,
+      slot,
+      addonId: addon.id,
+      addonName: addon.name,
+      extra: addon.swapExtra,
+      price: addon.price,
+      createdAt: new Date().toISOString(),
+    };
+    const next = { ...plan, swaps: [...(plan.swaps || []), entry] };
+    setState({ ...state, plan: next });
+
+    return {
+      success: true,
+      data: {
+        plan: next,
+        endDate: planEndDate(next),
+        message: `${slotInfo(slot).label} swapped with ${addon.name} · paid +${formatRs(addon.swapExtra)} (dummy)`,
+      },
+    };
+  },
+
+  order_paid_addon(args = {}) {
+    const state = getState();
+    const plan = requirePlan(state);
+    const date = args.date || todayISO();
+    const slot = args.slot;
+    const addon = addonById(args.addonId);
+    if (!addon) throw new Error('Pick an add-on item');
+    if (!slotInfo(slot) || !plan.slots.includes(slot)) {
+      throw new Error(`${slotInfo(slot).label} is not part of your plan`);
+    }
+    if (date !== todayISO()) throw new Error('Meals can only be changed for today');
+    if (plan.pausedDates.includes(date)) throw new Error('Today is paused');
+    if (
+      plan.skips.some((s) => s.date === date && s.slot === slot) ||
+      plan.swaps.some((s) => s.date === date && s.slot === slot)
+    ) {
+      throw new Error('This meal is already changed — undo it first');
+    }
+
+    const entry = {
+      id: 'sp_' + Date.now() + '_' + slot,
+      date,
+      slot,
+      mode: 'skip_paid',
+      addonId: addon.id,
+      addonName: addon.name,
+      price: addon.price,
+      createdAt: new Date().toISOString(),
+    };
+    const next = { ...plan, skips: [...(plan.skips || []), entry] };
+    setState({ ...state, plan: next });
+
+    return {
+      success: true,
+      data: {
+        plan: next,
+        endDate: planEndDate(next),
+        savedMeals: savedMealsCount(next),
+        message: `Add-on ${addon.name} ordered for ${slotInfo(slot).label.toLowerCase()} · paid ${formatRs(addon.price)} (dummy) · 1 meal added to the end`,
+      },
+    };
+  },
+
+  undo_meal_change(args = {}) {
+    const state = getState();
+    const plan = requirePlan(state);
+    const date = args.date || todayISO();
+    const slot = args.slot;
+    const skips = (plan.skips || []).filter((s) => !(s.date === date && s.slot === slot));
+    const swaps = (plan.swaps || []).filter((s) => !(s.date === date && s.slot === slot));
+    if (skips.length === (plan.skips || []).length && swaps.length === (plan.swaps || []).length) {
+      throw new Error('No change found for this meal');
+    }
+    const next = { ...plan, skips, swaps };
+    setState({ ...state, plan: next });
+
+    return {
+      success: true,
+      data: {
+        plan: next,
+        endDate: planEndDate(next),
+        savedMeals: savedMealsCount(next),
+        message: `${slotInfo(slot).label} restored to the regular tiffin`,
+      },
+    };
   },
 
   report_missed_tiffin(args = {}) {
@@ -320,7 +490,7 @@ export const handlers = {
 
     const today = todayISO();
     if (plan.reports.some((r) => r.date === today)) {
-      throw new Error("You already reported today's dinner");
+      throw new Error("You already reported today's meal");
     }
 
     const ticket = {
@@ -348,7 +518,7 @@ export const handlers = {
 
     return {
       success: true,
-      data: { month: 2, message: 'Month 2 confirmed', plan: next },
+      data: { month: 2, message: 'Month 2 confirmed', plan: next, endDate: planEndDate(next) },
     };
   },
 

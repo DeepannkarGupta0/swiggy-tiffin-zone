@@ -23,7 +23,7 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
       <div className="screen-head">
         <h2>Compare kitchens</h2>
         <p>
-          {loc.label} · Dinner · {PLAN_MEALS} meals a month
+          {loc.label} · {PLAN_MEALS}-meal plan · 1 or 2 meals a day
         </p>
       </div>
 
@@ -36,7 +36,7 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
             <b>
               Your plan: {planKitchen.name} · {dropModeLabel(plan.dropMode)}
             </b>
-            <small>{formatRs(monthlyTotal(planKitchen, plan.dropMode))}/month before GST · tap to manage</small>
+            <small>{formatRs(monthlyTotal(planKitchen, plan.dropMode))} for 60 meals, before GST · tap to manage</small>
           </span>
           <Icon name="chevronRight" size={16} />
         </button>
@@ -76,7 +76,7 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
             >
               <div className="kitchen-top">
                 <span className="avatar" style={{ background: k.color }}>
-                  {k.id}
+                  {k.short.charAt(0)}
                 </span>
                 <div className="kitchen-name">
                   <b>
@@ -103,7 +103,7 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
                   <small>{formatRs(perMeal(k, mode))}/meal</small>
                   <b>
                     {formatRs(monthlyTotal(k, mode))}
-                    <span>/month</span>
+                    <span>/60 meals</span>
                   </b>
                   <em>before GST · food + delivery + fee</em>
                 </div>

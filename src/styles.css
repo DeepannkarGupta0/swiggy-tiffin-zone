@@ -2769,3 +2769,368 @@ button.loc:hover {
   color: var(--muted-2);
   font-weight: 500;
 }
+
+/* ---------- 60-meal plan options (Join screen) ---------- */
+
+.meal-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meal-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  border: 1.5px solid var(--line);
+  background: #fffcf9;
+  border-radius: 13px;
+  padding: 10px 11px;
+  color: var(--ink);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.meal-option:hover {
+  border-color: #ffc998;
+}
+
+.meal-option.on {
+  border-color: var(--orange);
+  background: #fff7ef;
+}
+
+.meal-radio {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #e6d6c7;
+  flex-shrink: 0;
+  position: relative;
+  background: #fff;
+}
+
+.meal-option.on .meal-radio {
+  border-color: var(--orange);
+}
+
+.meal-option.on .meal-radio::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
+.meal-option-txt {
+  flex: 1;
+  min-width: 0;
+}
+
+.meal-option-txt b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.meal-option-txt small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.meal-option-days {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.meal-option-days b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 850;
+  color: var(--orange-dark);
+}
+
+.meal-option-days small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  margin-top: 1px;
+}
+
+.end-date-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--orange-soft);
+  border: 1px solid #ffd9b8;
+  border-radius: 13px;
+  padding: 9px 10px;
+  margin: 2px 0 12px;
+}
+
+.end-date-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.end-date-col.right {
+  text-align: right;
+}
+
+.end-date-col small {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+
+.end-date-col b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 850;
+  color: var(--ink);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.end-arrow {
+  color: var(--orange);
+  display: inline-flex;
+  align-items: center;
+}
+
+.days-pill {
+  font-size: 10.5px;
+  font-weight: 850;
+  color: #fff;
+  background: var(--orange);
+  border-radius: 99px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.menu-sub {
+  margin-top: 10px;
+}
+
+/* ---------- Today's meals + add-on slots (My Tiffin) ---------- */
+
+.today-meals-card {
+  padding-bottom: 13px;
+}
+
+.tonight-status.swapped {
+  background: rgba(252, 128, 25, 0.24);
+  color: #ffd0a0;
+  border-color: rgba(255, 208, 160, 0.4);
+}
+
+.meal-slot {
+  position: relative;
+  z-index: 1;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+}
+
+.slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.slot-chip {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  color: #ffbe7f;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 4px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.slot-addon-info {
+  margin-top: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  padding: 9px 10px;
+}
+
+.slot-addon-info b {
+  display: block;
+  font-size: 13px;
+  font-weight: 850;
+  color: #fff;
+}
+
+.slot-addon-info small {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #f0dcc8;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.slot-actions {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slot-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 8px 10px;
+  border-radius: 10px;
+  transition:
+    background 0.15s ease,
+    transform 0.1s ease;
+}
+
+.slot-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.slot-btn:active {
+  transform: scale(0.985);
+}
+
+.slot-btn:disabled {
+  opacity: 0.6;
+}
+
+.slot-btn.ghost {
+  width: auto;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffd0a0;
+  padding: 7px 11px;
+}
+
+.slot-hint {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #d8c6b4;
+}
+
+.today-saved-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffcf9f;
+  line-height: 1.4;
+}
+
+/* ---------- Add-on sheet ---------- */
+
+.addon-card {
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 11px;
+  margin-bottom: 9px;
+  background: #fffdfb;
+}
+
+.addon-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.addon-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.addon-info b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 850;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.addon-info small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.addon-price {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.addon-btns {
+  display: grid;
+  grid-template-columns: 1fr 1.18fr;
+  gap: 7px;
+}
+
+.addon-btns .btn {
+  width: 100%;
+  padding: 8px 6px;
+  font-size: 11px;
+  line-height: 1.25;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.btn-sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.addon-skip-wrap {
+  margin-top: 4px;
+}
+
+.sheet .btn-ghost {
+  font-size: 12.5px;
+  padding: 11px 12px;
+}
+
+.sheet .addon-card + .btn-ghost {
+  margin-bottom: 2px;
+}

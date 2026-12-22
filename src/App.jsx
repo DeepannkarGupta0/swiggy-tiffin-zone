@@ -3,7 +3,7 @@ import { getState, subscribe, resetStore } from './store';
 import { callTool, clearLog } from './mcp/client';
 import Icon from './components/Icon';
 import McpPanel from './components/McpPanel';
-import { PauseSheet, ReportSheet, SwapSheet } from './components/ActionSheets';
+import { PauseSheet, ReportSheet, SwapSheet, AddonSheet } from './components/ActionSheets';
 import LocationSheet from './components/LocationSheet';
 import WaitlistScreen from './screens/WaitlistScreen';
 import KitchensScreen from './screens/KitchensScreen';
@@ -140,7 +140,7 @@ export default function App() {
                 setJoinId(null);
                 setJustStarted(true);
                 setTab('my');
-                showToast('Plan started · ' + data.message);
+                showToast('Plan started · 60 meals included');
               }}
               showToast={showToast}
             />
@@ -225,6 +225,9 @@ export default function App() {
         )}
         {sheet === 'swap' && state.plan && (
           <SwapSheet state={state} close={() => setSheet(null)} showToast={showToast} />
+        )}
+        {sheet && typeof sheet === 'object' && sheet.type === 'addon' && state.plan && (
+          <AddonSheet state={state} slot={sheet.slot} close={() => setSheet(null)} showToast={showToast} />
         )}
         {sheet === 'location' && (
           <LocationSheet

@@ -3,7 +3,7 @@
 **Live demo:** https://swiggy-tiffin-zone.vercel.app  
 **GitHub repo:** https://github.com/DeepannkarGupta0/swiggy-tiffin-zone
 
-A clickable **student-side prototype** of **Tiffin Zone**: a new monthly dinner-plan feature inside Swiggy for PG students with no mess. Built for the **Food for Thought 2.0** competition.
+A clickable **student-side prototype** of **Tiffin Zone**: a new **60-meal plan** feature inside Swiggy for PG students with no mess. Students pick 1 or 2 meals a day (lunch ~1:00 pm / dinner ~8:00 pm) — 60 meals last 60 days at 1 meal/day or 30 days at 2 meals/day, and the end date is calculated automatically. Built for the **Food for Thought 2.0** competition.
 
 > Kitchen, price, waitlist and rating data is **dummy**. No real payments, no real Swiggy login, no backend. State is saved in the browser (`localStorage`). The "Real numbers" section on the waitlist screen uses real, cited public data.
 
@@ -22,14 +22,18 @@ Production build: `npm run build` → output in `dist/`.
 
 1. **Location picker** — tap the area pill in the top bar (e.g. `DDU Nagar, Raipur ⌄`) to switch area: Raipur (DDU Nagar, Shankar Nagar, Pandri, Civil Lines), Jabalpur (Wright Town, Napier Town), Bhopal (Kolar Road), Indore (Vijay Nagar), or type **any custom area + city**. Waitlists, kitchen distances, reviews and ratings are per area. Location is locked while a plan is active.
 2. **Waitlist** — hero + pilot progress (`29/30`). Fill name, 10-digit mobile, PG → **Join waitlist — free**. You become #30 and unlock the pilot. Expand **"The real numbers behind Tiffin Zone"** for cited data and sources.
-3. **Kitchens** — compare Kitchens A, B, C. Toggle **PG door** / **Building drop** to see monthly prices change (₹3,180–3,540 before GST). FSSAI badge + live star rating on each card.
-4. **Kitchen detail** — FSSAI number, weekly rotating menu (today highlighted), full price breakdown (food + delivery + ₹6/meal Swiggy fee, before GST), review preview.
-5. **Start plan** — pick drop mode + start date, see the bill (with 5% vs 18% GST estimate note), **Confirm plan** (dummy checkout).
-6. **My Tiffin** — tonight's dinner card, then:
-   - **Pause a dinner** (needs 1 day notice; paused meals adjust in next bill)
-   - **Missed dinner** → re-deliver tonight or refund to next bill (creates a support ticket)
+3. **Kitchens** — compare **Annapurna Home Kitchen** (0.8 km), **Sharma Ji Home Kitchen** (1.8 km) and **Ghar Ka Swad** (3.0 km). Toggle **PG door** / **Building drop** to see prices for 60 meals (₹3,180–3,540 before GST). FSSAI badge + live star rating on each card.
+4. **Kitchen detail** — FSSAI number, **lunch + dinner weekly menus** (today highlighted), full price breakdown (food + delivery + ₹6/meal Swiggy fee for 60 meals, before GST), review preview.
+5. **Start plan** — pick drop mode, **how you'll eat** (Lunch + Dinner / Lunch only / Dinner only), and start date. The **end date is auto-calculated** (30 days for 2 meals/day, 60 days for 1 meal/day; same price for 60 meals). **Confirm plan** (dummy checkout).
+6. **My Tiffin** — **Today's meals** card shows each slot for today (lunch and/or dinner) with its own menu and **Change / Add-on** button:
+   - **Swap with add-on** — pay only the extra (e.g. Masala Dosa +₹40) and today's meal credit is used.
+   - **Skip & order paid add-on** — pay full price for the add-on dish (e.g. Chole Bhature ₹130); the tiffin is dropped and **1 meal is added to the end** of the plan (end date extends automatically).
+   - **Just skip** — no add-on; the meal is added to the end.
+   - **Undo change** restores the regular tiffin for that slot.
+   - **Pause a day** (needs 1 day notice; all meals of that day are added to the end and the end date moves out)
+   - **Missed meal** → re-deliver today or refund to next bill (creates a support ticket)
    - **Swap kitchen** → move to another kitchen with live price + rating
-   - **Renew month 2**
+   - **Renew month 2** → adds another 60 meals
 7. **Reviews** — per-kitchen rating summary, verified reviews, and a **write review** form (stars, quick tags, text). Subscribers of that kitchen get the **Verified subscriber** badge. Ratings update everywhere, including kitchen cards. Wrong-area reviews are never mixed: seeded written reviews belong to DDU Nagar; other areas show their own reviews (empty state until someone posts) and base rating counts.
 8. **MCP log** button (bottom-right) — dark drawer showing every mock tool call (`args`, `result`, latency, time). **Reset demo data** clears everything and puts the app back to DDU Nagar with 29/30.
 
@@ -55,12 +59,16 @@ All actions go through `callTool(name, args) -> { success, data }` in `src/mcp/c
 |---|---|
 | `get_addresses` | Current selected area (default: DDU Nagar, Raipur) |
 | `set_location` | Switch to a preset area or create a custom area + city |
-| `search_tiffin_kitchens` | Kitchens with area distance, rating, monthly price |
-| `get_kitchen_menu` | Weekly menu + both drop-mode price breakdowns |
+| `search_tiffin_kitchens` | Kitchens with area distance, rating, price for 60 meals |
+| `get_kitchen_menu` | Lunch/dinner weekly menus, meal options, add-on items + both drop-mode price breakdowns |
 | `get_kitchen_reviews` | Rating summary + reviews |
-| `join_waitlist` | Student joins the DDU Nagar waitlist |
-| `start_tiffin_plan` | Start the monthly dinner plan (dummy checkout) |
-| `pause_tiffin` / `resume_tiffin` | Pause or resume a future dinner |
+| `join_waitlist` | Student joins the area waitlist |
+| `start_tiffin_plan` | Start the 60-meal plan with a meal option (1 or 2 meals/day) + start date; returns auto end date |
+| `skip_meal` | Skip today's meal for a slot; 1 meal added to the end (end date extends) |
+| `swap_meal_addon` | Swap today's tiffin with a Swiggy add-on, pay only the extra |
+| `order_paid_addon` | Skip tiffin + order a paid add-on; meal added to the end |
+| `undo_meal_change` | Restore the regular tiffin for today's slot |
+| `pause_tiffin` / `resume_tiffin` | Pause or resume a future day (all its meals are added to the end) |
 | `report_missed_tiffin` | Re-delivery or refund ticket |
 | `swap_kitchen` | Change plan to another kitchen |
 | `renew_plan` | Renew for month 2 |
@@ -81,10 +89,11 @@ The visual v5 deck (5 slides, charts, speaker notes) is in `deck/`:
 src/
   App.jsx                phone shell, tabs, navigation, bottom sheets, toast
   store.js               localStorage state (location, waitlists, user, plan, reviews)
-  data/dummy.js          dummy kitchens, menus, areas, seed reviews, real-data facts
+  data/dummy.js          dummy kitchens, lunch/dinner menus, meal options, add-ons, areas, reviews, real-data facts
   lib/pricing.js         price + rating math
   lib/dates.js           local date helpers
   lib/locations.js       area helpers (resolve, distance, grouping)
+  lib/plan.js            60-meal plan helpers (end date, saved meals, meal options, add-ons)
   mcp/client.js          mock MCP client + call log
   mcp/tools.js           mock tool handlers
   components/            Icon, Stars, Sheet, ActionSheets, LocationSheet, McpPanel

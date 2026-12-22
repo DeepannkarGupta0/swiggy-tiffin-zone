@@ -103,9 +103,9 @@ export default function ReviewsScreen({
               onClick={() => chooseKitchen(k.id)}
             >
               <span className="avatar xs" style={{ background: k.color }}>
-                {k.id}
+                {k.short.charAt(0)}
               </span>
-              {k.name.replace('Kitchen ', 'K')}
+              {k.short}
               <em>★ {fmtRating(r.avg)}</em>
             </button>
           );
