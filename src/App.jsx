@@ -12,6 +12,7 @@ import JoinScreen from './screens/JoinScreen';
 import MyTiffinScreen from './screens/MyTiffinScreen';
 import ReviewsScreen from './screens/ReviewsScreen';
 import { resolveLocation } from './lib/locations';
+import { PLAN_DAYS } from './data/dummy';
 
 const NAV = [
   { id: 'kitchens', label: 'Kitchens', icon: 'bowl' },
@@ -140,7 +141,7 @@ export default function App() {
                 setJoinId(null);
                 setJustStarted(true);
                 setTab('my');
-                showToast('Plan started · 60 meals included');
+                showToast(`Plan started · ${data.plan.mealsPerCycle} meals · ${PLAN_DAYS} days`);
               }}
               showToast={showToast}
             />

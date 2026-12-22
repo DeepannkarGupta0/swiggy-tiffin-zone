@@ -35,15 +35,16 @@ function requirePlan(state) {
   return state.plan;
 }
 
-function priceSummary(kitchen, dropMode) {
+function priceSummary(kitchen, dropMode, meals = PLAN_MEALS) {
   return {
     dropMode,
     dropModeLabel: dropModeLabel(dropMode),
     perMeal: perMeal(kitchen, dropMode),
     perMealLabel: formatRs(perMeal(kitchen, dropMode)),
-    monthly: monthlyTotal(kitchen, dropMode),
-    monthlyLabel: formatRs(monthlyTotal(kitchen, dropMode)),
-    mealsIncluded: PLAN_MEALS,
+    monthly: monthlyTotal(kitchen, dropMode, meals),
+    monthlyLabel: formatRs(monthlyTotal(kitchen, dropMode, meals)),
+    mealsIncluded: meals,
+    daysIncluded: 30,
   };
 }
 
@@ -146,7 +147,8 @@ export const handlers = {
         tags: k.tags,
         widerMenu: k.widerMenu,
         rating: { avg: Number(rating.avg.toFixed(2)), count: rating.count },
-        ...priceSummary(k, dropMode),
+        ...priceSummary(k, dropMode, 60),
+        oneMealDay: priceSummary(k, dropMode, 30),
       };
     });
     return {
@@ -154,8 +156,8 @@ export const handlers = {
       data: {
         location: { id: loc.id, area: loc.area, city: loc.city, label: loc.label },
         area: loc.label,
-        planName: 'Tiffin Zone · 60-meal plan',
-        mealsIncluded: PLAN_MEALS,
+        planName: 'Tiffin Zone · 30-day plan',
+        planDays: 30,
         mealOptions: MEAL_OPTIONS,
         gstNote: 'Prices before GST (5% vs 18% unresolved)',
         kitchens,
@@ -183,10 +185,12 @@ export const handlers = {
         mealOptions: MEAL_OPTIONS,
         addons: ADDON_ITEMS,
         pricing: {
-          door: priceSummary(kitchen, 'door'),
-          building: priceSummary(kitchen, 'building'),
+          door: priceSummary(kitchen, 'door', 60),
+          building: priceSummary(kitchen, 'building', 60),
+          oneMealDoor: priceSummary(kitchen, 'door', 30),
+          oneMealBuilding: priceSummary(kitchen, 'building', 30),
         },
-        note: 'Fixed kitchen menu. Swap with a Swiggy add-on (pay extra) or skip a meal (added to the end).',
+        note: 'Every plan runs 30 days: 2 meals/day = 60 meals, 1 meal/day = 30 meals. Fixed kitchen menu. Swap with a Swiggy add-on (pay extra) or skip a meal (added to the end).',
       },
     };
   },
@@ -277,7 +281,9 @@ export const handlers = {
       mealOption: mealOpt.id,
       slots: mealOpt.slots,
       mealsPerDay: mealOpt.mealsPerDay,
-      totalMeals: PLAN_MEALS,
+      mealsPerCycle: mealOpt.meals,
+      totalMeals: mealOpt.meals,
+      days: 30,
       month: 1,
       pausedDates: [],
       skips: [],
@@ -292,9 +298,9 @@ export const handlers = {
       success: true,
       data: {
         plan,
-        pricing: priceSummary(kitchen, dropMode),
+        pricing: priceSummary(kitchen, dropMode, mealOpt.meals),
         endDate: planEndDate(plan),
-        message: `${mealOpt.label} · ${dropModeLabel(dropMode)} · ${formatRs(monthlyTotal(kitchen, dropMode))} for 60 meals, before GST`,
+        message: `${mealOpt.label} · ${dropModeLabel(dropMode)} · ${formatRs(monthlyTotal(kitchen, dropMode, mealOpt.meals))} for 30 days (${mealOpt.meals} meals), before GST`,
       },
     };
   },
@@ -535,7 +541,7 @@ export const handlers = {
       success: true,
       data: {
         plan: next,
-        pricing: priceSummary(kitchen, plan.dropMode),
+        pricing: priceSummary(kitchen, plan.dropMode, plan.mealsPerCycle || 30),
         message: `Swapped to ${kitchen.name}`,
       },
     };

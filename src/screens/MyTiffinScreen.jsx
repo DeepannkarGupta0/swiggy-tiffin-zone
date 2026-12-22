@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import Icon from '../components/Icon';
 import { callTool } from '../mcp/client';
-import { KITCHENS, TARGET_SIGNUPS, SLOT_MENUS, FIXED_ITEMS } from '../data/dummy';
+import { KITCHENS, TARGET_SIGNUPS, SLOT_MENUS, FIXED_ITEMS, PLAN_DAYS } from '../data/dummy';
 import { monthlyTotal, perMeal, getRating, fmtRating, formatRs, dropModeLabel } from '../lib/pricing';
 import { todayISO, menuIndexForISO, fmtLong, fmtShort, weekdayShort, dayLongWithDate } from '../lib/dates';
 import { resolveLocation, distanceFor } from '../lib/locations';
-import { optionForPlan, planEndDate, savedMealsCount, slotInfo } from '../lib/plan';
+import { optionForPlan, planEndDate, savedMealsCount, slotInfo, mealsPerCycle } from '../lib/plan';
 
 export default function MyTiffinScreen({
   state,
@@ -29,7 +29,7 @@ export default function MyTiffinScreen({
       <>
         <div className="screen-head">
           <h2>My Tiffin</h2>
-          <p>Your 60-meal plan · {currentLoc.label}</p>
+          <p>Your {PLAN_DAYS}-day tiffin plan · {currentLoc.label}</p>
         </div>
         <div className="card empty-state">
           <div className="empty-ico">
@@ -38,7 +38,7 @@ export default function MyTiffinScreen({
           <b>No active plan yet</b>
           <p>
             {canStart
-              ? 'You are on the waitlist. Compare kitchens and start your 60-meal plan.'
+              ? 'You are on the waitlist. Compare kitchens and start your 30-day tiffin plan.'
               : `Join the waitlist first. The ${currentLoc.area} pilot unlocks at ${TARGET_SIGNUPS} sign-ups.`}
           </p>
           <button className="btn btn-primary" onClick={canStart ? onGoKitchens : onGoWaitlist}>
@@ -58,7 +58,8 @@ export default function MyTiffinScreen({
   const pausedToday = plan.pausedDates.includes(today);
   const beforeStart = today < plan.startDate;
   const dayIdx = beforeStart ? menuIndexForISO(plan.startDate) : menuIndexForISO(today);
-  const total = monthlyTotal(kitchen, plan.dropMode);
+  const planMeals = mealsPerCycle(plan);
+  const total = monthlyTotal(kitchen, plan.dropMode, planMeals);
   const firstName = state.user?.name ? state.user.name.split(' ')[0] : '';
   const endDate = planEndDate(plan);
   const saved = savedMealsCount(plan);
@@ -73,7 +74,7 @@ export default function MyTiffinScreen({
     setBusy(true);
     const res = await callTool('renew_plan', {});
     setBusy(false);
-    if (res.success) showToast('Renewed! 60 more meals added — Month 2 confirmed.');
+    if (res.success) showToast(`Renewed! ${planMeals} more meals added — Month 2 confirmed.`);
     else showToast(res.error);
   }
 
@@ -103,8 +104,8 @@ export default function MyTiffinScreen({
           <div className="started-txt">
             <b>You&apos;re in{firstName ? `, ${firstName}` : ''}!</b>
             <small>
-              {plan.month === 1 ? 'Your 60-meal plan starts' : 'Month 2 starts'} {fmtLong(plan.startDate)} ·{' '}
-              {opt.label} ({opt.time}). Ends {fmtLong(endDate)}.
+              {plan.month === 1 ? `Your ${PLAN_DAYS}-day plan (${planMeals} meals) starts` : 'Month 2 starts'}{' '}
+              {fmtLong(plan.startDate)} · {opt.label} ({opt.time}). Ends {fmtLong(endDate)}.
             </small>
           </div>
           <button className="icon-btn" onClick={onDismissBanner} aria-label="Dismiss">
@@ -334,7 +335,9 @@ export default function MyTiffinScreen({
           </div>
           <div>
             <span>Meals included</span>
-            <b>60 meals{plan.month >= 2 ? ' + 60 renewed' : ''}</b>
+            <b>
+              {planMeals} meals{plan.month >= 2 ? ` + ${planMeals} renewed` : ''}
+            </b>
           </div>
           <div>
             <span>Meals a day</span>
@@ -375,11 +378,15 @@ export default function MyTiffinScreen({
         {plan.month < 2 ? (
           <>
             <b className="card-title">Continue after month 1?</b>
-            <p className="card-sub">Renew for month 2 — another 60 meals with the same kitchen and slots.</p>
+            <p className="card-sub">
+              Renew for month 2 — another {PLAN_DAYS} days ({planMeals} meals) with the same kitchen and slots.
+            </p>
             <button className="btn btn-primary" onClick={renew} disabled={busy}>
               {busy ? 'Renewing…' : `Renew month 2 · ${formatRs(total)}`}
             </button>
-            <p className="cta-note center">before GST · 60 more meals added</p>
+            <p className="cta-note center">
+              before GST · {PLAN_DAYS} more days · {planMeals} meals added
+            </p>
           </>
         ) : (
           <div className="renewed">
@@ -389,7 +396,7 @@ export default function MyTiffinScreen({
             <div>
               <b>Month 2 confirmed!</b>
               <small>
-                Same kitchen, same slots. +60 meals added — ends {fmtLong(endDate)}
+                Same kitchen, same slots. +{planMeals} meals added — ends {fmtLong(endDate)}
               </small>
             </div>
           </div>
@@ -397,7 +404,8 @@ export default function MyTiffinScreen({
       </div>
 
       <p className="fineprint">
-        Dummy data · 60 meals never expire unused — skipped or paused meals are added to the end · Prices before GST.
+        Dummy data · every plan runs {PLAN_DAYS} days — skipped or paused meals are added to the end · Prices before
+        GST.
       </p>
     </>
   );

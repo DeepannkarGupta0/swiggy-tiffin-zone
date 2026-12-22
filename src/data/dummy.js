@@ -3,6 +3,7 @@
 export const TARGET_SIGNUPS = 30;
 export const SEED_SIGNUPS = 29;
 export const PLAN_MEALS = 60;
+export const PLAN_DAYS = 30;
 export const PLATFORM_FEE_PER_MEAL = 6;
 
 export const DEFAULT_LOCATION_ID = 'raipur-ddu-nagar';
@@ -144,8 +145,8 @@ export const MEAL_SLOTS = {
   dinner: { id: 'dinner', label: 'Dinner', time: '~8:00 pm' },
 };
 
-// The plan is always 60 meals. The student chooses how many meals a day:
-// 2 meals/day = 30 days; 1 meal/day = 60 days. Price for 60 meals is the same.
+// Every plan runs 30 days max. The student chooses how many meals a day:
+// 2 meals/day = 60 meals; 1 meal/day = 30 meals. Price follows the meal count.
 export const MEAL_OPTIONS = [
   {
     id: 'two',
@@ -153,6 +154,7 @@ export const MEAL_OPTIONS = [
     tagline: '2 meals a day',
     slots: ['lunch', 'dinner'],
     mealsPerDay: 2,
+    meals: 60,
     time: '~1:00 pm & ~8:00 pm',
     days: 30,
   },
@@ -162,8 +164,9 @@ export const MEAL_OPTIONS = [
     tagline: '1 meal a day',
     slots: ['lunch'],
     mealsPerDay: 1,
+    meals: 30,
     time: '~1:00 pm',
-    days: 60,
+    days: 30,
   },
   {
     id: 'dinner',
@@ -171,8 +174,9 @@ export const MEAL_OPTIONS = [
     tagline: '1 meal a day',
     slots: ['dinner'],
     mealsPerDay: 1,
+    meals: 30,
     time: '~8:00 pm',
-    days: 60,
+    days: 30,
   },
 ];
 

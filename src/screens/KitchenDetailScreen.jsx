@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../components/Icon';
 import { Stars } from '../components/Stars';
 import { callTool } from '../mcp/client';
-import { KITCHENS, TARGET_SIGNUPS, PLAN_MEALS, SLOT_MENUS, FIXED_ITEMS } from '../data/dummy';
+import { KITCHENS, TARGET_SIGNUPS, PLAN_DAYS, SLOT_MENUS, FIXED_ITEMS } from '../data/dummy';
 import {
   monthlyTotal,
   monthlyFood,
@@ -18,6 +18,7 @@ import {
 } from '../lib/pricing';
 import { todayISO, menuIndexForISO, fmtLong } from '../lib/dates';
 import { resolveLocation, distanceFor } from '../lib/locations';
+import { mealsPerCycle } from '../lib/plan';
 
 export default function KitchenDetailScreen({
   kitchenId,
@@ -34,6 +35,7 @@ export default function KitchenDetailScreen({
 }) {
   const [busy, setBusy] = useState(false);
   const [menuSlot, setMenuSlot] = useState('dinner');
+  const [priceMode, setPriceMode] = useState('two');
   const kitchen = KITCHENS.find((k) => k.id === kitchenId) || KITCHENS[0];
   const loc = resolveLocation(state);
   const rating = getRating(kitchen, state.reviews, loc.id);
@@ -43,7 +45,8 @@ export default function KitchenDetailScreen({
   const canStart = !!state.user && state.user.locationId === loc.id && countHere >= TARGET_SIGNUPS;
   const mode = plan ? plan.dropMode : dropMode;
   const todayIdx = menuIndexForISO(todayISO());
-  const total = monthlyTotal(kitchen, mode);
+  const effectiveMeals = plan ? mealsPerCycle(plan) : priceMode === 'single' ? 30 : 60;
+  const total = monthlyTotal(kitchen, mode, effectiveMeals);
   const previewReviews = state.reviews
     .filter((r) => r.kitchenId === kitchen.id && r.locationId === loc.id)
     .slice()
@@ -55,7 +58,7 @@ export default function KitchenDetailScreen({
     setBusy(true);
     const res = await callTool('swap_kitchen', { kitchenId: kitchen.id });
     setBusy(false);
-    if (res.success) showToast(`${res.data.message} · ${res.data.pricing.monthlyLabel} for 60 meals`);
+    if (res.success) showToast(`${res.data.message} · ${res.data.pricing.monthlyLabel} for ${PLAN_DAYS} days`);
     else showToast(res.error);
   }
 
@@ -99,11 +102,21 @@ export default function KitchenDetailScreen({
       <div className="card">
         <div className="row-between">
           <b className="card-title">Plan price</b>
-          <span className="mini-chip">{PLAN_MEALS} meals included</span>
+          <span className="mini-chip">
+            {effectiveMeals} meals · {PLAN_DAYS} days
+          </span>
         </div>
 
         {!plan ? (
           <>
+            <div className="segmented sm" role="tablist" aria-label="Meals a day">
+              <button className={priceMode === 'two' ? 'on' : ''} onClick={() => setPriceMode('two')}>
+                2 meals/day · 60 meals
+              </button>
+              <button className={priceMode === 'single' ? 'on' : ''} onClick={() => setPriceMode('single')}>
+                1 meal/day · 30 meals
+              </button>
+            </div>
             <div className="segmented sm" role="tablist" aria-label="Drop mode">
               <button className={dropMode === 'door' ? 'on' : ''} onClick={() => setDropMode('door')}>
                 PG door
@@ -118,39 +131,41 @@ export default function KitchenDetailScreen({
           </>
         ) : (
           <p className="mode-note tight">
-            <Icon name="users" size={13} /> Your plan uses {dropModeLabel(plan.dropMode)} drop
+            <Icon name="users" size={13} /> Your plan uses {dropModeLabel(plan.dropMode)} drop ·{' '}
+            {plan.mealsPerDay}/day
           </p>
         )}
 
         <div className="bill">
           <div className="bill-row">
             <span>
-              Food <small>₹{kitchen.food} × {PLAN_MEALS} meals</small>
+              Food <small>₹{kitchen.food} × {effectiveMeals} meals</small>
             </span>
-            <b>{formatRs(monthlyFood(kitchen))}</b>
+            <b>{formatRs(monthlyFood(kitchen, effectiveMeals))}</b>
           </div>
           <div className="bill-row">
             <span>
-              Delivery · {dropModeLabel(mode)} <small>₹{deliveryPerMeal(kitchen, mode)} × {PLAN_MEALS} meals</small>
+              Delivery · {dropModeLabel(mode)}{' '}
+              <small>₹{deliveryPerMeal(kitchen, mode)} × {effectiveMeals} meals</small>
             </span>
-            <b>{formatRs(monthlyDelivery(kitchen, mode))}</b>
+            <b>{formatRs(monthlyDelivery(kitchen, mode, effectiveMeals))}</b>
           </div>
           <div className="bill-row">
             <span>
-              Swiggy plan fee <small>₹6 × {PLAN_MEALS} meals</small>
+              Swiggy plan fee <small>₹6 × {effectiveMeals} meals</small>
             </span>
-            <b>{formatRs(monthlyFee())}</b>
+            <b>{formatRs(monthlyFee(effectiveMeals))}</b>
           </div>
           <div className="bill-row total">
             <span>
-              Per plan <small>60 meals · before GST</small>
+              Per plan <small>{PLAN_DAYS} days · before GST</small>
             </span>
             <b>{formatRs(total)}</b>
           </div>
         </div>
         <p className="bill-note">
-          {formatRs(perMeal(kitchen, mode))} per meal · 1 meal/day lasts 60 days, 2 meals/day lasts 30 days — same total
-          for 60 meals. GST extra (5% or 18%, rate pending CA check) · Delivery charged at cost, never below it.
+          {formatRs(perMeal(kitchen, mode))} per meal · every plan runs {PLAN_DAYS} days: 1 meal/day = 30 meals, 2
+          meals/day = 60 meals. GST extra (5% or 18%, rate pending CA check) · Delivery charged at cost, never below it.
         </p>
       </div>
 
@@ -235,19 +250,20 @@ export default function KitchenDetailScreen({
           <>
             <button className="btn btn-primary" onClick={swap} disabled={busy}>
               <Icon name="swap" size={18} />
-              {busy ? 'Swapping…' : `Swap to ${kitchen.name} · ${formatRs(total)} for 60 meals`}
+              {busy ? 'Swapping…' : `Swap to ${kitchen.name} · ${formatRs(total)} / ${PLAN_DAYS} days`}
             </button>
             <p className="cta-note">
-              Same drop mode ({dropModeLabel(plan.dropMode)}). Your 60-meal plan price updates right away.
+              Same drop mode ({dropModeLabel(plan.dropMode)}). Your {PLAN_DAYS}-day plan price updates right away.
             </p>
           </>
         ) : canStart ? (
           <>
             <button className="btn btn-primary" onClick={() => onJoin(kitchen.id)}>
-              Join with {kitchen.name} · {formatRs(total)} for 60 meals
+              Join with {kitchen.name} · from {formatRs(monthlyTotal(kitchen, mode, 30))}
             </button>
             <p className="cta-note">
-              before GST · 60 meals included · 1 or 2 meals a day in {loc.area} · starts on the date you pick
+              before GST · {PLAN_DAYS}-day plan · 30 meals (1/day) or 60 meals (2/day) in {loc.area} · choose in next
+              step
             </p>
           </>
         ) : (
@@ -261,8 +277,8 @@ export default function KitchenDetailScreen({
       </div>
 
       <p className="fineprint">
-        60 meals included · 1 or 2 meals a day · swap with a Swiggy add-on or skip a meal and it is added to the end.
-        Kitchens, menus and prices are dummy data for the prototype.
+        Every plan runs {PLAN_DAYS} days · 1 meal/day = 30 meals, 2 meals/day = 60 meals · swap with a Swiggy add-on or
+        skip a meal and it is added to the end. Kitchens, menus and prices are dummy data for the prototype.
       </p>
     </>
   );

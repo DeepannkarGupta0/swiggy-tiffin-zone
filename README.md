@@ -3,7 +3,11 @@
 **Live demo:** https://swiggy-tiffin-zone.vercel.app  
 **GitHub repo:** https://github.com/DeepannkarGupta0/swiggy-tiffin-zone
 
-A clickable **student-side prototype** of **Tiffin Zone**: a new **60-meal plan** feature inside Swiggy for PG students with no mess. Students pick 1 or 2 meals a day (lunch ~1:00 pm / dinner ~8:00 pm) — 60 meals last 60 days at 1 meal/day or 30 days at 2 meals/day, and the end date is calculated automatically. Built for the **Food for Thought 2.0** competition.
+A clickable **student-side prototype** of **Tiffin Zone**: a new **30-day tiffin plan** feature inside Swiggy for PG students with no mess. Students pick 1 or 2 meals a day (lunch ~1:00 pm / dinner ~8:00 pm):
+- **Lunch + Dinner (2 meals/day)** = **60 meals** for 30 days
+- **Lunch only / Dinner only (1 meal/day)** = **30 meals** for 30 days
+
+Every plan runs **30 days max** (start date + 29 days). Price follows the meals: e.g. Annapurna Home Kitchen at PG door is ₹1,620 for 30 meals or ₹3,240 for 60 meals (before GST). Built for the **Food for Thought 2.0** competition.
 
 > Kitchen, price, waitlist and rating data is **dummy**. No real payments, no real Swiggy login, no backend. State is saved in the browser (`localStorage`). The "Real numbers" section on the waitlist screen uses real, cited public data.
 
@@ -22,9 +26,9 @@ Production build: `npm run build` → output in `dist/`.
 
 1. **Location picker** — tap the area pill in the top bar (e.g. `DDU Nagar, Raipur ⌄`) to switch area: Raipur (DDU Nagar, Shankar Nagar, Pandri, Civil Lines), Jabalpur (Wright Town, Napier Town), Bhopal (Kolar Road), Indore (Vijay Nagar), or type **any custom area + city**. Waitlists, kitchen distances, reviews and ratings are per area. Location is locked while a plan is active.
 2. **Waitlist** — hero + pilot progress (`29/30`). Fill name, 10-digit mobile, PG → **Join waitlist — free**. You become #30 and unlock the pilot. Expand **"The real numbers behind Tiffin Zone"** for cited data and sources.
-3. **Kitchens** — compare **Annapurna Home Kitchen** (0.8 km), **Sharma Ji Home Kitchen** (1.8 km) and **Ghar Ka Swad** (3.0 km). Toggle **PG door** / **Building drop** to see prices for 60 meals (₹3,180–3,540 before GST). FSSAI badge + live star rating on each card.
-4. **Kitchen detail** — FSSAI number, **lunch + dinner weekly menus** (today highlighted), full price breakdown (food + delivery + ₹6/meal Swiggy fee for 60 meals, before GST), review preview.
-5. **Start plan** — pick drop mode, **how you'll eat** (Lunch + Dinner / Lunch only / Dinner only), and start date. The **end date is auto-calculated** (30 days for 2 meals/day, 60 days for 1 meal/day; same price for 60 meals). **Confirm plan** (dummy checkout).
+3. **Kitchens** — compare **Annapurna Home Kitchen** (0.8 km), **Sharma Ji Home Kitchen** (1.8 km) and **Ghar Ka Swad** (3.0 km). Toggle **PG door** / **Building drop**; each card shows ₹/meal and the 30-day price range (30 meals vs 60 meals). FSSAI badge + live star rating on each card.
+4. **Kitchen detail** — FSSAI number, **lunch + dinner weekly menus** (today highlighted), toggle **2 meals/day · 60 meals** vs **1 meal/day · 30 meals**, full price breakdown (food + delivery + ₹6/meal Swiggy fee, before GST), review preview.
+5. **Start plan** — pick drop mode, **how you'll eat** (Lunch + Dinner = 60 meals / Lunch only = 30 meals / Dinner only = 30 meals), and start date. The **end date is auto-calculated** (always 30 days base: start + 29 days) and the bill updates with the meal count. **Confirm plan** (dummy checkout).
 6. **My Tiffin** — **Today's meals** card shows each slot for today (lunch and/or dinner) with its own menu and **Change / Add-on** button:
    - **Swap with add-on** — pay only the extra (e.g. Masala Dosa +₹40) and today's meal credit is used.
    - **Skip & order paid add-on** — pay full price for the add-on dish (e.g. Chole Bhature ₹130); the tiffin is dropped and **1 meal is added to the end** of the plan (end date extends automatically).
@@ -33,7 +37,7 @@ Production build: `npm run build` → output in `dist/`.
    - **Pause a day** (needs 1 day notice; all meals of that day are added to the end and the end date moves out)
    - **Missed meal** → re-deliver today or refund to next bill (creates a support ticket)
    - **Swap kitchen** → move to another kitchen with live price + rating
-   - **Renew month 2** → adds another 60 meals
+   - **Renew month 2** → adds another 30 days (30 or 60 meals depending on your option)
 7. **Reviews** — per-kitchen rating summary, verified reviews, and a **write review** form (stars, quick tags, text). Subscribers of that kitchen get the **Verified subscriber** badge. Ratings update everywhere, including kitchen cards. Wrong-area reviews are never mixed: seeded written reviews belong to DDU Nagar; other areas show their own reviews (empty state until someone posts) and base rating counts.
 8. **MCP log** button (bottom-right) — dark drawer showing every mock tool call (`args`, `result`, latency, time). **Reset demo data** clears everything and puts the app back to DDU Nagar with 29/30.
 
@@ -59,11 +63,11 @@ All actions go through `callTool(name, args) -> { success, data }` in `src/mcp/c
 |---|---|
 | `get_addresses` | Current selected area (default: DDU Nagar, Raipur) |
 | `set_location` | Switch to a preset area or create a custom area + city |
-| `search_tiffin_kitchens` | Kitchens with area distance, rating, price for 60 meals |
-| `get_kitchen_menu` | Lunch/dinner weekly menus, meal options, add-on items + both drop-mode price breakdowns |
+| `search_tiffin_kitchens` | Kitchens with area distance, rating, 30-day prices (30 or 60 meals) |
+| `get_kitchen_menu` | Lunch/dinner weekly menus, meal options, add-on items + price breakdowns for 30 and 60 meals |
 | `get_kitchen_reviews` | Rating summary + reviews |
 | `join_waitlist` | Student joins the area waitlist |
-| `start_tiffin_plan` | Start the 60-meal plan with a meal option (1 or 2 meals/day) + start date; returns auto end date |
+| `start_tiffin_plan` | Start the 30-day plan with a meal option (60 meals for 2/day, 30 meals for 1/day) + start date; returns auto end date |
 | `skip_meal` | Skip today's meal for a slot; 1 meal added to the end (end date extends) |
 | `swap_meal_addon` | Swap today's tiffin with a Swiggy add-on, pay only the extra |
 | `order_paid_addon` | Skip tiffin + order a paid add-on; meal added to the end |

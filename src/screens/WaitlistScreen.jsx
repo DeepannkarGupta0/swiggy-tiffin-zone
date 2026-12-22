@@ -54,11 +54,11 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
         <span className="eyebrow">TIFFIN ZONE · {loc.area.toUpperCase()}</span>
         <h1>Home-style meals, one plan price.</h1>
         <p>
-          Fresh tiffins from a verified kitchen near your PG in {loc.area}. 60 meals included — pick 1 or 2 meals a day
-          (lunch ~1 pm, dinner ~8 pm).
+          Fresh tiffins from a verified kitchen near your PG in {loc.area}. A 30-day plan — pick 1 meal a day (30
+          meals) or 2 meals a day (60 meals): lunch ~1 pm, dinner ~8 pm.
         </p>
         <div className="hero-chips">
-          <span>60 meals included</span>
+          <span>30-day plan</span>
           <span>1 or 2 meals a day</span>
           <span>
             {loc.area}, {loc.city}
@@ -168,8 +168,8 @@ export default function WaitlistScreen({ state, showToast, onExplore, onGoMyTiff
           <Icon name="bowl" size={18} />
         </span>
         <div>
-          <b>One price for 60 meals</b>
-          <small>Food, delivery and Swiggy fee in one number — shown before you pay.</small>
+          <b>One price for 30 days</b>
+          <small>30 meals or 60 meals — food, delivery and Swiggy fee in one number, shown before you pay.</small>
         </div>
       </div>
       <div className="why-card">

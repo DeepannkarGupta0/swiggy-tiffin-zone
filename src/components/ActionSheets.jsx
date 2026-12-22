@@ -6,7 +6,7 @@ import { KITCHENS, SLOT_MENUS, FIXED_ITEMS, ADDON_ITEMS } from '../data/dummy';
 import { monthlyTotal, perMeal, getRating, fmtRating, formatRs, dropModeLabel } from '../lib/pricing';
 import { todayISO, addDaysISO, fmtLong, fmtShort, weekdayLong, weekdayShort, menuIndexForISO } from '../lib/dates';
 import { resolveLocation, distanceFor } from '../lib/locations';
-import { slotInfo, planEndDate } from '../lib/plan';
+import { slotInfo, planEndDate, mealsPerCycle } from '../lib/plan';
 
 export function PauseSheet({ state, close, showToast }) {
   const plan = state.plan;
@@ -123,12 +123,13 @@ export function ReportSheet({ state, close, showToast }) {
 export function SwapSheet({ state, close, showToast }) {
   const plan = state.plan;
   const mode = plan.dropMode;
+  const planMeals = mealsPerCycle(plan);
   const options = KITCHENS.filter((k) => k.id !== plan.kitchenId);
 
   async function swap(id) {
     const res = await callTool('swap_kitchen', { kitchenId: id });
     if (res.success) {
-      showToast(`${res.data.message} · ${res.data.pricing.monthlyLabel} for 60 meals`);
+      showToast(`${res.data.message} · ${res.data.pricing.monthlyLabel} for 30 days`);
       close();
     } else {
       showToast(res.error);
@@ -155,7 +156,8 @@ export function SwapSheet({ state, close, showToast }) {
                 {distanceFor(k, loc)} km · ★ {fmtRating(r.avg)} ({r.count})
               </small>
               <small>
-                {formatRs(perMeal(k, mode))}/meal · {formatRs(monthlyTotal(k, mode))}/60 meals
+                {formatRs(perMeal(k, mode))}/meal · {formatRs(monthlyTotal(k, mode, planMeals))} for 30 days (
+                {planMeals} meals)
               </small>
             </div>
             <button className="btn btn-sm btn-soft" onClick={() => swap(k.id)}>

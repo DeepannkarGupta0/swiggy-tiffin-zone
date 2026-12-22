@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Icon from '../components/Icon';
 import { callTool } from '../mcp/client';
-import { KITCHENS, TARGET_SIGNUPS, PLAN_MEALS, MEAL_OPTIONS } from '../data/dummy';
+import { KITCHENS, TARGET_SIGNUPS, PLAN_DAYS, MEAL_OPTIONS } from '../data/dummy';
 import {
   monthlyTotal,
   monthlyFood,
@@ -15,7 +15,7 @@ import {
 } from '../lib/pricing';
 import { todayISO, fmtShort, fmtLong } from '../lib/dates';
 import { resolveLocation, distanceFor } from '../lib/locations';
-import { mealOptionById, endDateFor, baseDaysFor } from '../lib/plan';
+import { mealOptionById, endDateFor } from '../lib/plan';
 
 export default function JoinScreen({
   kitchenId,
@@ -37,9 +37,9 @@ export default function JoinScreen({
   const countHere = state.waitlistCounts[loc.id] ?? 0;
   const canStart = !!user && user.locationId === loc.id && countHere >= TARGET_SIGNUPS;
   const mode = dropMode;
-  const total = monthlyTotal(kitchen, mode);
   const opt = mealOptionById(mealOption);
-  const days = baseDaysFor(mealOption);
+  const total = monthlyTotal(kitchen, mode, opt.meals);
+  const days = opt.days;
   const validDate = startDate && startDate >= todayISO();
   const endDate = validDate ? endDateFor(startDate, mealOption) : null;
   const perDay = perMeal(kitchen, mode) * opt.mealsPerDay;
@@ -95,7 +95,7 @@ export default function JoinScreen({
 
       <div className="screen-head">
         <h2>Start your plan</h2>
-        <p>{PLAN_MEALS} meals included · choose 1 or 2 meals a day</p>
+        <p>{PLAN_DAYS}-day plan · pick 1 or 2 meals a day</p>
       </div>
 
       <div className="card">
@@ -128,10 +128,11 @@ export default function JoinScreen({
       <div className="card">
         <div className="row-between">
           <b className="card-title">How you&apos;ll eat</b>
-          <span className="mini-chip">{PLAN_MEALS} meals included</span>
+          <span className="mini-chip">{PLAN_DAYS} days max</span>
         </div>
         <p className="card-sub">
-          Your plan has {PLAN_MEALS} meals. Pick 1 or 2 meals a day — the end date changes, the price stays the same.
+          Every plan runs {PLAN_DAYS} days. Pick 2 meals a day (60 meals) or 1 meal a day (30 meals) — the price
+          changes with the number of meals.
         </p>
         <div className="meal-options">
           {MEAL_OPTIONS.map((o) => (
@@ -149,8 +150,10 @@ export default function JoinScreen({
                 </small>
               </span>
               <span className="meal-option-days">
-                <b>{o.days} days</b>
-                <small>{o.mealsPerDay}/day</small>
+                <b>
+                  {o.meals} meals
+                </b>
+                <small>{o.days} days</small>
               </span>
             </button>
           ))}
@@ -189,7 +192,7 @@ export default function JoinScreen({
           <div>
             <span>Meals a day</span>
             <b>
-              {opt.mealsPerDay} · {opt.label}
+              {opt.mealsPerDay} · {opt.label} ({opt.meals} meals)
             </b>
           </div>
           <div>
@@ -223,32 +226,32 @@ export default function JoinScreen({
         <div className="bill">
           <div className="bill-row">
             <span>
-              Food <small>₹{kitchen.food} × {PLAN_MEALS} meals</small>
+              Food <small>₹{kitchen.food} × {opt.meals} meals</small>
             </span>
-            <b>{formatRs(monthlyFood(kitchen))}</b>
+            <b>{formatRs(monthlyFood(kitchen, opt.meals))}</b>
           </div>
           <div className="bill-row">
             <span>
-              Delivery <small>₹{deliveryPerMeal(kitchen, mode)} × {PLAN_MEALS} meals</small>
+              Delivery <small>₹{deliveryPerMeal(kitchen, mode)} × {opt.meals} meals</small>
             </span>
-            <b>{formatRs(monthlyDelivery(kitchen, mode))}</b>
+            <b>{formatRs(monthlyDelivery(kitchen, mode, opt.meals))}</b>
           </div>
           <div className="bill-row">
             <span>
-              Swiggy plan fee <small>₹6 × {PLAN_MEALS} meals</small>
+              Swiggy plan fee <small>₹6 × {opt.meals} meals</small>
             </span>
-            <b>{formatRs(monthlyFee())}</b>
+            <b>{formatRs(monthlyFee(opt.meals))}</b>
           </div>
           <div className="bill-row total">
             <span>
-              Per plan <small>60 meals · before GST</small>
+              Per plan <small>{opt.meals} meals · {PLAN_DAYS} days · before GST</small>
             </span>
             <b>{formatRs(total)}</b>
           </div>
         </div>
         <p className="bill-note">
-          {formatRs(perMeal(kitchen, mode))}/meal · with {opt.label.toLowerCase()} that is about {formatRs(perDay)}/day
-          for {days} days. GST extra: about {formatRs(Math.round(total * 1.05))} at 5% or{' '}
+          {formatRs(perMeal(kitchen, mode))}/meal · {opt.label}: {formatRs(total)} for {opt.meals} meals over {days}{' '}
+          days (about {formatRs(perDay)}/day). GST extra: about {formatRs(Math.round(total * 1.05))} at 5% or{' '}
           {formatRs(Math.round(total * 1.18))} at 18% (rate pending CA check).
         </p>
       </div>
@@ -261,11 +264,11 @@ export default function JoinScreen({
       </div>
 
       <button className="btn btn-primary big" onClick={confirm} disabled={busy}>
-        {busy ? 'Starting your plan…' : `Confirm plan · ${formatRs(total)} for 60 meals`}
+        {busy ? 'Starting your plan…' : `Confirm plan · ${formatRs(total)} · ${days} days`}
       </button>
       <p className="cta-note center">
-        before GST · {opt.label} · starts {validDate ? fmtShort(startDate) : '—'} · ends{' '}
-        {endDate ? fmtShort(endDate) : '—'} · 60 meals never expire early — skipped meals are added to the end
+        before GST · {opt.meals} meals · {opt.label} · starts {validDate ? fmtShort(startDate) : '—'} · ends{' '}
+        {endDate ? fmtShort(endDate) : '—'} · skipped meals are added to the end
       </p>
     </>
   );

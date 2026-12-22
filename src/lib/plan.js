@@ -1,4 +1,4 @@
-import { MEAL_OPTIONS, MEAL_SLOTS, PLAN_MEALS, ADDON_ITEMS } from '../data/dummy';
+import { MEAL_OPTIONS, MEAL_SLOTS, PLAN_DAYS, ADDON_ITEMS } from '../data/dummy';
 import { addDaysISO } from './dates';
 
 export function mealOptionById(id) {
@@ -27,25 +27,34 @@ export function savedMealsCount(plan) {
   return skips + paused * perDay;
 }
 
-// End date is driven by meals left, not calendar days:
-// 60 meals at 2/day = 30 days, at 1/day = 60 days; every saved meal pushes the end out.
+// Every cycle is 30 days: 2 meals/day = 60 meals, 1 meal/day = 30 meals.
+// Skipped/paused meals are added to the end, so they push the end date out.
+export function mealsPerCycle(plan) {
+  if (plan?.mealsPerCycle) return plan.mealsPerCycle;
+  const opt = optionForPlan(plan);
+  return opt.meals;
+}
+
 export function planEndDate(plan) {
   if (!plan?.startDate) return null;
   const perDay = plan.mealsPerDay || 1;
-  const monthMeals = (plan.month || 1) * PLAN_MEALS;
-  const totalSlots = monthMeals + savedMealsCount(plan);
+  const cycleMeals = mealsPerCycle(plan);
+  const totalSlots = (plan.month || 1) * cycleMeals + savedMealsCount(plan);
   const days = Math.ceil(totalSlots / perDay);
   return addDaysISO(plan.startDate, days - 1);
 }
 
 export function endDateFor(baseStartDate, mealOptionId) {
   const opt = mealOptionById(mealOptionId);
-  return addDaysISO(baseStartDate, Math.ceil(PLAN_MEALS / opt.mealsPerDay) - 1);
+  return addDaysISO(baseStartDate, PLAN_DAYS - 1);
 }
 
-export function baseDaysFor(mealOptionId) {
-  const opt = mealOptionById(mealOptionId);
-  return Math.ceil(PLAN_MEALS / opt.mealsPerDay);
+export function baseDaysFor() {
+  return PLAN_DAYS;
+}
+
+export function mealsForOption(mealOptionId) {
+  return mealOptionById(mealOptionId).meals;
 }
 
 export function slotTimingText(plan) {

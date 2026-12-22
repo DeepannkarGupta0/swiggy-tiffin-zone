@@ -1,5 +1,5 @@
 import Icon from '../components/Icon';
-import { KITCHENS, PLAN_MEALS } from '../data/dummy';
+import { KITCHENS, PLAN_DAYS } from '../data/dummy';
 import {
   monthlyTotal,
   perMeal,
@@ -10,20 +10,21 @@ import {
   dropModeLabel,
 } from '../lib/pricing';
 import { resolveLocation, distanceFor } from '../lib/locations';
+import { mealsPerCycle } from '../lib/plan';
 
 export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKitchen, onGoMyTiffin }) {
   const plan = state.plan;
   const loc = resolveLocation(state);
   const planKitchen = plan ? KITCHENS.find((k) => k.id === plan.kitchenId) : null;
   const mode = plan ? plan.dropMode : dropMode;
-  const maxSave = Math.max(...KITCHENS.map((k) => (k.delivery.door - k.delivery.building) * PLAN_MEALS));
+  const planMeals = plan ? mealsPerCycle(plan) : 60;
 
   return (
     <>
       <div className="screen-head">
         <h2>Compare kitchens</h2>
         <p>
-          {loc.label} · {PLAN_MEALS}-meal plan · 1 or 2 meals a day
+          {loc.label} · {PLAN_DAYS}-day plan · 1 or 2 meals a day
         </p>
       </div>
 
@@ -36,7 +37,10 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
             <b>
               Your plan: {planKitchen.name} · {dropModeLabel(plan.dropMode)}
             </b>
-            <small>{formatRs(monthlyTotal(planKitchen, plan.dropMode))} for 60 meals, before GST · tap to manage</small>
+            <small>
+              {formatRs(monthlyTotal(planKitchen, plan.dropMode, planMeals))} for {PLAN_DAYS} days ({planMeals} meals),
+              before GST · tap to manage
+            </small>
           </span>
           <Icon name="chevronRight" size={16} />
         </button>
@@ -49,7 +53,7 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
               PG door
             </button>
             <button className={dropMode === 'building' ? 'on' : ''} onClick={() => setDropMode('building')}>
-              Building drop · save up to {formatRs(maxSave)}
+              Building drop · cheaper
             </button>
           </div>
           <p className="mode-note">
@@ -68,6 +72,7 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
         {KITCHENS.map((k) => {
           const r = getRating(k, state.reviews, loc.id);
           const isMine = plan?.kitchenId === k.id;
+          const meals = isMine ? planMeals : 60;
           return (
             <button
               key={k.id}
@@ -101,11 +106,23 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
               <div className="kitchen-bottom">
                 <div className="price-block">
                   <small>{formatRs(perMeal(k, mode))}/meal</small>
-                  <b>
-                    {formatRs(monthlyTotal(k, mode))}
-                    <span>/60 meals</span>
-                  </b>
-                  <em>before GST · food + delivery + fee</em>
+                  {isMine ? (
+                    <>
+                      <b>
+                        {formatRs(monthlyTotal(k, mode, meals))}
+                        <span>/{PLAN_DAYS} days</span>
+                      </b>
+                      <em>before GST · {meals} meals ({meals === 30 ? '1' : '2'}/day)</em>
+                    </>
+                  ) : (
+                    <>
+                      <b>
+                        {formatRs(monthlyTotal(k, mode, 30))}–{Number(monthlyTotal(k, mode, 60)).toLocaleString('en-IN')}
+                        <span>/{PLAN_DAYS} days</span>
+                      </b>
+                      <em>before GST · 30 meals (1/day) or 60 meals (2/day)</em>
+                    </>
+                  )}
                 </div>
                 <span className="view-cta">
                   {isMine ? 'Manage' : plan ? 'View / swap' : 'View menu'} <Icon name="chevronRight" size={14} />
@@ -117,8 +134,9 @@ export default function KitchensScreen({ state, dropMode, setDropMode, onOpenKit
       </div>
 
       <p className="fineprint">
-        Kitchens, distances and ratings are dummy data for {loc.label} · Delivery charged at cost (never below it) ·
-        Swiggy plan fee ₹6 a meal · GST 5% vs 18% pending.
+        Every plan runs {PLAN_DAYS} days: 1 meal/day = 30 meals, 2 meals/day = 60 meals. Kitchens, distances and
+        ratings are dummy data for {loc.label} · Delivery charged at cost (never below it) · Swiggy plan fee ₹6 a meal ·
+        GST 5% vs 18% pending.
       </p>
     </>
   );
